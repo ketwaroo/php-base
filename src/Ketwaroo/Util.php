@@ -13,6 +13,11 @@ namespace Ketwaroo;
  */
 class Util
 {
+    
+    public static function isCliApp(): bool {
+        return 'cli' === php_sapi_name();
+
+    }
 
     /**
      * merges a param array onto a defaults array

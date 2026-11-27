@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Ketwaroo\Pattern;
 
 /**
@@ -8,62 +7,60 @@ namespace Ketwaroo\Pattern;
  *
  * @author Yaasir Ketwaroo
  */
-trait TraitImplementsArray
-{
+trait TraitImplementsArray {
 
     /**
      * @return \Iterator|\ArrayAccess|\Countable
      */
     abstract public function getIterator();
 
-    public function offsetExists($offset)
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function offsetExists(mixed $offset): bool {
+        return $this->getIterator()->offsetExists($offset);
+
     }
 
-    public function offsetGet($offset)
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function offsetGet($offset): mixed {
+        return $this->getIterator()->offsetGet($offset);
+
     }
 
-    public function offsetSet($offset, $value)
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function offsetSet(mixed $offset, mixed $value): void {
+        $this->getIterator()->offsetSet($offset, $value);
+
     }
 
-    public function offsetUnset($offset)
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function offsetUnset(mixed $offset): void {
+        $this->getIterator()->offsetUnset($offset);
+
     }
 
-    public function count()
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function count(): int {
+        return $this->getIterator()->count();
+
     }
 
-    public function current()
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function current(): mixed {
+        return $this->getIterator()->current();
+
     }
 
-    public function key()
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function key(): mixed {
+        return $this->getIterator()->key();
+
     }
 
-    public function next()
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function next(): void {
+        $this->getIterator()->next();
+
     }
 
-    public function rewind()
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
+    public function rewind(): void {
+        $this->getIterator()->rewind();
+
     }
 
-    public function valid()
-    {
-        return call_user_func_array([$this->getIterator(), __FUNCTION__], func_get_args());
-    }
+    public function valid(): bool {
+        return $this->getIterator()->valid();
 
+    }
 }

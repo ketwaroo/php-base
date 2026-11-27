@@ -12,24 +12,26 @@ use Ketwaroo\PackageInfo;
  */
 class FileSystem {
 
-    const FILTER_REGEX = 0;
+    const FILTER_REGEX         = 0;
     const FILTER_REGEX_DEFAULT = '~^.*$~';
-    const FILTER_GLOB = 1;
-    const FILTER_GLOB_DEFAULT = '*';
+    const FILTER_GLOB          = 1;
+    const FILTER_GLOB_DEFAULT  = '*';
 
     public static function osPath($path) {
 
         $r = [
-            '/' => DIRECTORY_SEPARATOR,
+            '/'  => DIRECTORY_SEPARATOR,
             '\\' => DIRECTORY_SEPARATOR,
-            '?' => '\?',
+            '?'  => '\?',
         ];
         return str_replace(array_keys($r), array_values($r), $path);
+
     }
 
     public static function nixPath($path) {
 
         return str_replace(DIRECTORY_SEPARATOR, '/', static::osPath($path));
+
     }
 
     /**
@@ -43,9 +45,10 @@ class FileSystem {
     public static function sanitiseWindowsFileName($filename, $invalidCharReplacer = '-') {
         $rep = [
             '~[' . preg_quote('<>"/\\|?*:') . ']+~' => $invalidCharReplacer,
-            '~[[:^print:]]+~' => $invalidCharReplacer,
+            '~[[:^print:]]+~'                       => $invalidCharReplacer,
         ];
         return trim(preg_replace(array_keys($rep), array_values($rep), $filename));
+
     }
 
     /**
@@ -60,6 +63,7 @@ class FileSystem {
             '~[\.,]+$~' => '',
         ];
         return trim(preg_replace(array_keys($rep), array_values($rep), static::sanitiseWindowsFileName($filename, $invalidCharReplacer)));
+
     }
 
     /**
@@ -79,6 +83,7 @@ class FileSystem {
             default:
                 return array();
         }
+
     }
 
     /**
@@ -117,19 +122,22 @@ class FileSystem {
 //        sort($fs);
 //        return $fs;
 
-        $dls = array();
+        $dls    = array();
         $subdir = array();
 
         if (FALSE !== ($d = opendir($path))) {
+        
             while (false !== ($f = readdir($d))) {
+ 
                 if ($f != "." && $f != "..") {
                     if (is_dir($path . '/' . $f) && !empty($recursive)) {
-                        if ($recursive && is_int($recursive))
-                            --$recursive;
+                        if ($recursive && is_int($recursive)) --$recursive;
 
                         $subdir = array_merge(static::readFilesInDirectoryRegex($path . '/' . $f, $filter, $recursive), $subdir);
-                    } elseif (NULL === $filter || preg_match($filter, $f))
-                        array_push($dls, $path . '/' . $f);
+                    }
+                    elseif (NULL === $filter || preg_match($filter, $f)) {
+                        array_push($dls, self::osPath($path . '/' . $f));
+                    }
                 }
             }
 
@@ -138,6 +146,7 @@ class FileSystem {
         sort($dls);
         sort($subdir);
         return array_merge($dls, $subdir);
+
     }
 
     /**
@@ -150,9 +159,9 @@ class FileSystem {
      */
     public static function readFilesInDirectoryGlob($path, $filter = NULL, $r = true) {
         $filter = (NULL === $filter) ? static::FILTER_GLOB_DEFAULT : $filter;
-        $path = static::escapeGlobPath($path);
-        $dirs = glob($path . '/*', GLOB_ONLYDIR);
-        $files = array_diff(glob($path . '/' . $filter, GLOB_BRACE), $dirs);
+        $path   = static::escapeGlobPath($path);
+        $dirs   = glob($path . '/*', GLOB_ONLYDIR);
+        $files  = array_diff(glob($path . '/' . $filter, GLOB_BRACE), $dirs);
 
         if (!empty($r)) {
             if ($r && is_int($r)) {
@@ -165,6 +174,7 @@ class FileSystem {
         }
 
         return $files;
+
     }
 
     /**
@@ -180,15 +190,14 @@ class FileSystem {
         $dirs = glob($path . '/' . $filter, GLOB_BRACE | GLOB_ONLYDIR);
 
         if (!empty($recurse)) {
-            if ($recurse && is_int($recurse))
-                --$recurse;
+            if ($recurse && is_int($recurse)) --$recurse;
 
             $subdirs = glob($path . '/*', GLOB_ONLYDIR); //*/
-            foreach ($subdirs as $d)
-                $dirs = array_merge($dirs, static::readDirectoriesInDirectoryGlob($d, $filter, $recurse));
+            foreach ($subdirs as $d) $dirs    = array_merge($dirs, static::readDirectoriesInDirectoryGlob($d, $filter, $recurse));
         }
 
         return $dirs;
+
     }
 
     /**
@@ -201,14 +210,12 @@ class FileSystem {
     public static function readDirectoriesInDirectoryRegex($path, $filter = '/.*/', $r = true, array &$carry = []) {
 
         $finalSort = empty($carry);
-        $subdir = array();
-        if ($r === 0)
-            return array();
-        if (is_numeric($r))
-            $r = intval($r) - 1;
+        $subdir    = array();
+        if ($r === 0) return array();
+        if (is_numeric($r)) $r         = intval($r) - 1;
 
         $subdirs = [];
-        if ($d = opendir($path)) {
+        if ($d       = opendir($path)) {
             while (false !== ($f = readdir($d))) {
 
                 if ($f != "." && $f != "..") {
@@ -236,6 +243,7 @@ class FileSystem {
             return $carry;
         }
         return [];
+
     }
 
     /**
@@ -247,13 +255,14 @@ class FileSystem {
      */
     public static function recursiveIterator($directory, $filter = '/.*/') {
 
-        $r = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::KEY_AS_PATHNAME | \FilesystemIterator::CURRENT_AS_FILEINFO | \FilesystemIterator::SKIP_DOTS);
+        $r        = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::KEY_AS_PATHNAME | \FilesystemIterator::CURRENT_AS_FILEINFO | \FilesystemIterator::SKIP_DOTS);
         $filtered = new \RegexIterator(
                 new \RecursiveIteratorIterator($r),
                 $filter
         );
 
         return $filtered;
+
     }
 
     /**
@@ -266,13 +275,14 @@ class FileSystem {
      */
     public static function recursiveFilesOnlyIterator($directory, $filter = '/.*/', $depth = true) {
 
-        $r = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::KEY_AS_PATHNAME | \FilesystemIterator::CURRENT_AS_FILEINFO | \FilesystemIterator::SKIP_DOTS);
+        $r        = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::KEY_AS_PATHNAME | \FilesystemIterator::CURRENT_AS_FILEINFO | \FilesystemIterator::SKIP_DOTS);
         $filtered = new FileSystem\FilesOnlyRegexIterator(
                 new \RecursiveIteratorIterator($r),
                 $filter
         );
 
         return $filtered;
+
     }
 
     /**
@@ -284,13 +294,14 @@ class FileSystem {
      */
     public static function recursiveDirectoriesOnlyIterator($directory, $filter = '/.*/') {
 
-        $r = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::KEY_AS_PATHNAME | \FilesystemIterator::CURRENT_AS_FILEINFO | \FilesystemIterator::SKIP_DOTS);
+        $r        = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::KEY_AS_PATHNAME | \FilesystemIterator::CURRENT_AS_FILEINFO | \FilesystemIterator::SKIP_DOTS);
         $filtered = new FileSystem\DirectoriesOnlyRegexIterator(
                 new \RecursiveIteratorIterator($r),
                 $filter
         );
 
         return $filtered;
+
     }
 
     /*
@@ -306,7 +317,10 @@ class FileSystem {
 
      */
 
-    public static function moveFilesRegex($from, $to, $filter = '/.*/', $recurse = true, $deleteEmpty = false) {
+    public static function moveFilesRegex($from, $to, ?string $filter = '~.*~', $recurse = true, $deleteEmpty = false) {
+        if (!isset($filter)) {
+            $filter = '~.*~';
+        }
         $list = static::readFilesInDirectoryRegex($from, $filter, $recurse);
         foreach ($list as $tmp) {
             $tmp2 = static::strFromTo($from, $to, $tmp);
@@ -315,8 +329,9 @@ class FileSystem {
 
         if ($deleteEmpty) {
             static::deleteEmptySubDirectories($from);
-            @unlink($from);
+            rmdir($from);
         }
+
     }
 
     public function moveFilesGlob($from, $to, $filter = '*', $recurse = true, $deleteEmpty = false) {
@@ -329,24 +344,25 @@ class FileSystem {
         if ($deleteEmpty) {
             static::deleteEmptySubDirectories($from);
         }
+
     }
 
     function copy2($from, $to, $filter = '/.*/', $verbose = false) {
         $list = rd($from, $filter);
         foreach ($list as $tmp) {
             $tmp2 = str_fromto($from, $to, $tmp);
-            if (copyfile($tmp, $tmp2) && $verbose)
-                echo 'copied ', $tmp, "\n";
+            if (copyfile($tmp, $tmp2) && $verbose) echo 'copied ', $tmp, "\n";
         }
+
     }
 
     function copyskip($from, $to, $filter = '/.*/') {
         $list = rd($from, $filter);
         foreach ($list as $tmp) {
             $tmp2 = str_fromto($from, $to, $tmp);
-            if (!file_exists($tmp2) && copyfile($tmp, $tmp2))
-                echo 'copied ', $tmp, "\n";
+            if (!file_exists($tmp2) && copyfile($tmp, $tmp2)) echo 'copied ', $tmp, "\n";
         }
+
     }
 
     /**
@@ -358,13 +374,14 @@ class FileSystem {
      */
     public static function strFromTo($from, $to, $path) {
         return preg_replace('~^' . preg_quote($from, '~') . '~i', $to, $path);
+
     }
 
     public static function deleteEmptySubDirectories($from, $verbose = false) {
-        $list = static::readDirectoriesInDirectoryRegex($from);
+        $list    = static::readDirectoriesInDirectoryRegex($from);
         rsort($list);
         $numDirs = count($list);
-        while ($v = array_pop($list)) {
+        while ($v       = array_pop($list)) {
 
             if (empty(static::readFilesInDirectoryRegex($v)) && is_dir($v) && rmdir($v)) {
                 if ($verbose) {
@@ -374,6 +391,7 @@ class FileSystem {
             }
         }
         return $numDirs <= 0;
+
     }
 
     /**
@@ -387,42 +405,34 @@ class FileSystem {
         }
         if (static::deleteEmptySubDirectories($d)) {
             rmdir($d);
-        } else
-            trigger_error("$d seems to contain non empty folders or something", E_USER_WARNING);
+        }
+        else trigger_error("$d seems to contain non empty folders or something", E_USER_WARNING);
+
     }
 
     function array2file($a, $f) {
         foreach ($a as $l) {
             $l = trim($l);
-            if (!empty($l))
-                file_put_contents($f, $l . "\n", FILE_APPEND);
+            if (!empty($l)) file_put_contents($f, $l . "\n", FILE_APPEND);
         }
+
     }
 
     /**
      * 
-     * @param type $from
-     * @param type $to
-     * @return type
+     * @param stirng $dir
+     * @return string path to newlycreated folder
      */
-    public static function movefile($from, $to) {
-        if (!is_file($from))
-            return;
-        static::prepareDirectory(dirname($to));
-
-        return rename($from, $to);
-    }
-
-    public static function prepareDirectory($dir): string {
+    public static function prepareDirectory(string $dir): string {
         if (!is_dir($dir)) {
 
             $dir2 = static::osPath($dir);
-            $p = [];
+            $p    = [];
             do {
                 if (!is_dir($dir2)) {
                     array_unshift($p, basename($dir2));
-                } else
-                    break;
+                }
+                else break;
             }while ($dir2 = dirname($dir2));
 
             foreach ($p as $d) {
@@ -432,6 +442,20 @@ class FileSystem {
             }
         }
         return static::osPath($dir);
+
+    }
+
+    public static function isDirectoryEmpty($directory) {
+        if (!is_dir($directory)) {
+            return false;
+        }
+        $it = static::recursiveFilesOnlyIterator($directory);
+        foreach ($it as $foo) {
+            prnt($foo);
+            return false;
+        }
+        return true;
+
     }
 
     /**
@@ -446,22 +470,37 @@ class FileSystem {
             chown($dest, $srcStat['uid']);
             chgrp($dest, $srcStat['gid']);
         }
+
     }
 
     /**
-     * copies a file
+     * Copy a single file
      * 
-     * @param string $from
-     * @param string $to
-     * @return boolean
+     * @param string $from full file path
+     * @param string $to full file path
+     * @return bool
      */
-    function copyfile($from, $to) {
-        if (!is_file($from))
-            return;
-        $dir = dirname($to);
-        if (!is_dir($dir))
-            mkdir($dir, '0777', true);
+    public static function copyFile(string $from, string $to): bool {
+        if (!is_file($from)) return false;
+
+        static::prepareDirectory(dirname($to));
         return copy($from, $to);
+
+    }
+
+    /**
+     * Move a single file
+     * 
+     * @param string $from full file path
+     * @param string $to full file path
+     * @return bool
+     */
+    public static function moveFile(string $from, string $to): bool {
+        if (!is_file($from)) return false;
+
+        static::prepareDirectory(dirname($to));
+        return rename($from, $to);
+
     }
 
     /**
@@ -478,6 +517,7 @@ class FileSystem {
      */
     public static function unixifyPath($path) {
         return preg_replace('~[\\\/]+~', '/', $path);
+
     }
 
     /**
@@ -494,11 +534,12 @@ class FileSystem {
                 (is_file($file) || is_resource($file)) && function_exists('mime_content_type') && false !== ($mime = mime_content_type($file))
         ) {
             return $mime;
-        } else {
+        }
+        else {
 
             if (empty(self::$extMimeMap)) {
                 // scraping the barrel. Also works if file does not exist. //@todo this method may be more accurate than fileinfo.
-                $basePath = PackageInfo::whereAmI(__FILE__)->getPackageBasePath();
+                $basePath         = PackageInfo::whereAmI(__FILE__)->getPackageBasePath();
                 self::$extMimeMap = require($basePath . '/data/mime-by-extension.php');
             }
 
@@ -507,6 +548,7 @@ class FileSystem {
             $mime = isset(self::$extMimeMap[$ext]) ? reset(self::$extMimeMap[$ext]) : null;
         }
         return empty($mime) ? $default : $mime;
+
     }
 
     /**
@@ -516,12 +558,12 @@ class FileSystem {
     public static function refreshMimeMap() {
         $basePath = Package::detectPackageBasePath(Package::inWhichPackageAmI(__FILE__));
 
-        $src = 'http://svn.apache.org/viewvc/httpd/httpd/trunk/docs/conf/mime.types?view=co';
+        $src     = 'http://svn.apache.org/viewvc/httpd/httpd/trunk/docs/conf/mime.types?view=co';
         $outfile = $basePath . '/data/mime_by_extension.php';
 
         $raw = explode("\n", file_get_contents($src));
 
-        $out = array();
+        $out   = array();
         $count = array();
 
         foreach ($raw as $r) {
@@ -539,7 +581,8 @@ class FileSystem {
                     if (isset($out[$e])) {
                         $out[$e][] = $mime;
                         $count[$e]++;
-                    } else {
+                    }
+                    else {
                         $out[$e] = array(
                             $mime,
                         );
@@ -557,10 +600,12 @@ class FileSystem {
         $outFileContent = preg_replace('~#mapStart.*?#mapEnd~is', '#mapStart' . PHP_EOL . 'return ' . var_export($out, true) . ';' . PHP_EOL . '#mapEnd', $outFileContent);
 
         file_put_contents($outfile, $outFileContent);
+
     }
 
     public static function escapeGlobPath($path) {
         return preg_replace('~([\*\?\[\]\-\! ])~', '\\\$1', $path);
+
     }
 
     public static function readFileExclusive(string $filename): string|bool {
@@ -572,8 +617,9 @@ class FileSystem {
             flock($fp, LOCK_UN);
             fclose($fp);
             return $contents;
-        } else
-            return false;
+        }
+        else return false;
+
     }
 
     /**
@@ -595,10 +641,11 @@ class FileSystem {
 
             flock($fp, LOCK_UN);
             fclose($fp);
-        } else {
+        }
+        else {
             return false;
         }
         return $contentLength;
-    }
 
+    }
 }
